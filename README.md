@@ -1,87 +1,111 @@
-# skinsmoney-typescript
+# SkinsMoney TypeScript SDK
 
-Installation:
+TypeScript client for the [SkinsMoney](https://skinsmoney.gg) API. Use it to accept CS2 skins as payment on your site and to buy CS2 skins from your partner balance, delivered to any Steam Trade URL.
 
-`npm i skinsmoney-typescript`
+- API reference: https://doc.skinsmoney.gg
+- Deposit API guide: https://skinsmoney.gg/en/cs2-skin-deposit-api
+- Buy API guide: https://skinsmoney.gg/en/cs2-skin-buy-api
+- Integration guide: https://skinsmoney.gg/en/integration
 
-## Usage
+Needs Node.js 20 or newer. No runtime dependencies.
 
-### Deposit info
+## Installation
 
-```typescript
-import SkinsMoney, {ValidationException} from "../src";
+```
+npm i skinsmoney-typescript
+```
 
-(async () => {
-    try {
-        const skinsmoney = new SkinsMoney();
-        const deposit = skinsmoney.service("SERVICE_ID", "SERVICE_HASH");
-        const createDeposit = deposit.createDeposit();
-        const payment = await createDeposit.setMinValue(12.34)
-            .setCustom("Custom")
-            .setRedirectUrl("https://google.com")
-            .setTradeUrl("https://steamcommunity.com/...")
-            .setSteamId("STEAMID64")
-            .make();
+## Before you start
 
-        const depositId = payment.getTransactionId() as string;
-        const depositInfo = await deposit.getDepositInfo(depositId);
-        console.log(depositInfo);
-    } catch (error: any) {
-        if (error instanceof ValidationException) {
-            console.log('ValidationException', error.getErrors());
-        }
+1. [Create a partner account](https://skinsmoney.gg/en/partner/auth/register) and add a service in the panel.
+2. Copy the service UUID and the service hash (used to check IPN signatures).
+3. Generate an API token in the panel. The SDK sends it as `Authorization: Bearer <token>`.
+
+```ts
+import SkinsMoney from 'skinsmoney-typescript';
+
+const skinsMoney = new SkinsMoney('YOUR_API_TOKEN');
+const service = skinsMoney.service('SERVICE_UUID');
+```
+
+## Accept a skin deposit
+
+Create a deposit and redirect the user to `url`. They pick skins from their Steam inventory and accept the trade offer on our page.
+
+```ts
+const deposit = await service.createDeposit({
+    minValue: 10,
+    currencyCode: 'USD',
+    custom: 'order-1842',
+    redirectUrl: 'https://your-site.com/deposit/finished',
+});
+// redirect to deposit.url
+
+const details = await service.getDeposit(deposit.id);
+```
+
+`custom` comes back in the IPN, so you can match the deposit to your order.
+
+To show the inventory in your own UI instead, use `service.getInventory({ tradeUrl, locale, currencyCode })` and then `service.createWhitelabelDeposit({ ..., steamId, items })`.
+
+## Buy a skin and send it to a Steam Trade URL
+
+`maxPrice` is in USD. If the current price is higher, the API refuses with `PRICE_EXCEEDS_MAX` and nothing is charged.
+
+```ts
+import { SkinsMoneyException } from 'skinsmoney-typescript';
+
+const items = await service.getItemsForSale({ name: 'AK-47 | Redline (Field-Tested)', maxPrice: 30 });
+
+try {
+    const buy = await service.buy({
+        itemId: items[0].id,
+        maxPrice: 30,
+        tradeUrl: 'https://steamcommunity.com/tradeoffer/new/?partner=...&token=...',
+        custom: 'order-1843',
+    });
+    const status = await service.getBuy(buy.buyId);
+} catch (error) {
+    if (error instanceof SkinsMoneyException) {
+        console.log(error.code); // INSUFFICIENT_FUNDS, PRICE_EXCEEDS_MAX, SKIN_UNAVAILABLE, ...
     }
-})();
+}
 ```
 
-### Generate deposit
+Check many buys at once with `service.getBuys(ids)` or by your own references with `service.getBuys(customs, 'customId')`. Page through past buys with `service.getBuyHistory({ since, to, page })`.
 
-```typescript
-import SkinsMoney, {ValidationException} from "../src";
+## Check an IPN
 
-(async () => {
-    try {
-        const skinsmoney = new SkinsMoney();
-        const deposit = skinsmoney.service("SERVICE_ID", "SERVICE_HASH");
-        const createDeposit = deposit.createDeposit();
-        const payment = await createDeposit.setMinValue(12.34)
-            .setCustom("Custom")
-            .setRedirectUrl("https://google.com")
-            .setTradeUrl("https://steamcommunity.com/...")
-            .setSteamId("STEAMID64")
-            .make();
+Deposit results and buy status changes arrive as POST requests to the IPN URLs set in the panel. Verify each one before you trust it:
 
-        console.log(payment.getTransactionId());
-        console.log(payment.getRedirectUrl());
-    } catch (error: any) {
-        if (error instanceof ValidationException) {
-            console.log('ValidationException', error.getErrors());
-        }
-    }
-})();
+```ts
+import { verifyIpnSignature } from 'skinsmoney-typescript';
+
+if (!verifyIpnSignature(JSON.parse(rawBody), 'SERVICE_HASH')) {
+    // reject with 403
+}
 ```
 
-### Get currencies
+## Wallet and currencies
 
-```typescript
-import SkinsMoney from "../src";
-
-(async () => {
-    const skinsmoney = new SkinsMoney();
-    const currencies = await skinsmoney.currencies().get();
-    console.log(currencies);
-})();
+```ts
+const balance = await skinsMoney.getBalance(); // USD
+const history = await skinsMoney.getWalletHistory({ page: 1 });
+const currencies = await skinsMoney.currencies();
 ```
 
-### Service withdraw value
+## Errors
 
-```typescript
-import SkinsMoney from "../src";
+Every non-2xx response throws `SkinsMoneyException` with `status`, `code` and `message`. Validation errors (HTTP 422) throw `ValidationException`; `getErrors()` returns the messages per field.
 
-(async () => {
-    const skinsmoney = new SkinsMoney();
-    const deposit = skinsmoney.service("SERVICE_ID", "SERVICE_HASH");
-    const value = await deposit.getWithdrawValue();
-    console.log(value);
-})();
-```
+## Upgrading from 2.x
+
+2.x signed requests with the service hash. The API now needs the bearer token, so 2.x calls fail with 401. In 3.x:
+
+- `new SkinsMoney(token)` instead of `new SkinsMoney()` and `service(id, hash)`.
+- `service.createDeposit({ minValue, ... })` takes an object instead of the builder.
+- `getDepositInfo()` is now `getDeposit()`. `getWithdrawValue()` was removed; use `getBalance()`.
+
+## License
+
+MIT

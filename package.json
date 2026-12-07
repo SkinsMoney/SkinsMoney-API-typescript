@@ -1,21 +1,20 @@
 {
     "name": "skinsmoney-typescript",
-    "version": "2.0.0",
-    "description": "API for SkinsMoney.gg",
+    "version": "3.0.0",
+    "description": "TypeScript SDK for the SkinsMoney API: accept CS2 skin deposits and buy CS2 skins",
     "keywords": [
         "skinsmoney",
         "api",
-        "csgo",
-        "cs:go",
+        "sdk",
         "cs2",
-        "counter-strike",
-        "skinsmoney-typescript",
-        "marketplace",
-        "trading-api",
-        "csgotrade",
-        "trade-bots"
+        "counter-strike-2",
+        "steam",
+        "skins",
+        "payments",
+        "deposit",
+        "trade-url"
     ],
-    "homepage": "https://github.com/SkinsMoney/SkinsMoney-API-typescript",
+    "homepage": "https://skinsmoney.gg/en/integration",
     "bugs": {
         "url": "https://github.com/SkinsMoney/SkinsMoney-API-typescript/issues"
     },
@@ -25,14 +24,15 @@
         "dist"
     ],
     "scripts": {
-        "ci": "npm run format && npm run lint && npm run build && npm run check-exports",
+        "ci": "npm run format && npm run lint && npm run build && npm test && npm run check-exports",
         "build": "npx tsc --build",
         "format": "npx @biomejs/biome format --write ./src",
         "lint": "npx @biomejs/biome lint --write ./src",
         "prepare": "husky",
         "check-exports": "attw --pack . --ignore-rules=cjs-resolves-to-esm",
         "local-release": "changeset version && changeset publish",
-        "prepublishOnly": "npm run ci"
+        "prepublishOnly": "npm run ci",
+        "test": "node --test test/"
     },
     "repository": {
         "type": "git",
@@ -44,17 +44,18 @@
     "type": "module",
     "author": "Rafal Wiecek <contact@darkgl.com> (https://x.com/darkgl_)",
     "license": "MIT",
-    "dependencies": {
-        "@types/node": "^22.10.1",
-        "axios": "^1.7.8",
-        "crypto-js": "^4.2.0"
-    },
     "devDependencies": {
-        "@types/crypto-js": "^4.2.2",
-        "@arethetypeswrong/cli": "^0.17.0",
+        "@arethetypeswrong/cli": "^0.18.5",
         "@biomejs/biome": "1.9.4",
         "@changesets/cli": "^2.27.10",
         "husky": "^9.1.7",
-        "typescript": "^5.7.2"
+        "typescript": "^5.7.2",
+        "@types/node": "^22.10.1"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
     }
 }
