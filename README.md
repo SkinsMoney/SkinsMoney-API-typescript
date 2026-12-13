@@ -86,6 +86,18 @@ if (!verifyIpnSignature(JSON.parse(rawBody), 'SERVICE_HASH')) {
 }
 ```
 
+## Test your IPN endpoint
+
+After you save an IPN URL in the panel, ask SkinsMoney to send a signed test IPN to it. The response shows what your server answered:
+
+```bash
+curl -X POST https://api.skinsmoney.gg/v1/services/SERVICE_UUID/test-ipn \
+  -H "Authorization: Bearer $SKINSMONEY_API_KEY" -H "Content-Type: application/json" \
+  -d '{"type":"deposit"}'
+```
+
+Use `{"type":"buy"}` for the buy IPN URL. `delivered` is `true` when your server answered the way a real IPN needs: HTTP 200 with the body `OK` for deposits, any 2xx for buys. Test IPNs have `isTest: true` (deposit) or `action: "test"` (buy) and must not credit anything.
+
 ## Wallet and currencies
 
 ```ts
