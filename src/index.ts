@@ -134,5 +134,7 @@ export default SkinsMoney;
 export { SkinsMoneyException, ValidationException } from './exceptions.js';
 export type { ValidationErrors } from './exceptions.js';
 export { verifyIpnSignature } from './ipn.js';
+export { SkinPayouts } from './payouts.js';
+export type { Payout, PayoutState, SendPayoutParams, SkinPayoutsOptions } from './payouts.js';
 export type { Page, Pagination } from './client.js';
 export type * from './types.js';

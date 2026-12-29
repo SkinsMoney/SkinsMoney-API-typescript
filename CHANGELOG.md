@@ -1,5 +1,11 @@
 # skinsmoney-typescript
 
+## 3.1.0
+
+### Minor Changes
+
+- Add `SkinPayouts`: pay out a won skin by name to a player's Trade URL, repeat a payout safely with the same ID, and read signed IPNs as one of four states.
+
 ## 3.0.0
 
 ### Major Changes

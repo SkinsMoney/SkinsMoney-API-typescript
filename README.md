@@ -28,6 +28,56 @@ const skinsMoney = new SkinsMoney('YOUR_API_TOKEN');
 const service = skinsMoney.service('SERVICE_UUID');
 ```
 
+## Pay out won skins (case opening, giveaways, rewards)
+
+`SkinPayouts` covers the whole withdrawal: the API finds the skin by name, sends it to the player's Trade URL and tells you when the player accepted it. You need no Steam bots and no stock of skins.
+
+```ts
+import { SkinPayouts } from 'skinsmoney-typescript';
+
+const payouts = new SkinPayouts({
+    apiToken: 'YOUR_API_TOKEN',
+    serviceUuid: 'SERVICE_UUID',
+    serviceHash: 'SERVICE_HASH',
+});
+
+const payout = await payouts.send({
+    id: 'withdrawal-1842', // your ID, max 36 characters
+    skin: 'AK-47 | Redline (Field-Tested)',
+    maxPrice: 30, // USD
+    tradeUrl: 'https://steamcommunity.com/tradeoffer/new/?partner=...&token=...',
+});
+```
+
+In the handler of your buy IPN URL, pass the raw request body:
+
+```ts
+const payout = payouts.readIpn(rawBody); // throws with status 403 when the signature is wrong
+if (payout) {
+    // payout.id, payout.state, payout.reason
+}
+// answer 200
+```
+
+`readIpn()` returns `null` for test IPNs. A complete server is in [examples/payouts.ts](https://github.com/SkinsMoney/SkinsMoney-API-typescript/blob/main/examples/payouts.ts).
+
+| State | Meaning | What your site does |
+| --- | --- | --- |
+| `pending` | The purchase or the trade offer is still open | Wait |
+| `delivered` | The player accepted the skin | Mark the withdrawal as done |
+| `failed` | The player has no skin and you were not charged, or the money is back in your balance. `reason` says why | Return the skin to the player's inventory on your site |
+| `reverted` | The trade was reversed after delivery and your balance was not refunded | Do not return the skin |
+
+`failed` and `reverted` can also arrive after `delivered`, because a Steam trade can be reversed for 7 days.
+
+Three rules keep a player from getting a skin twice:
+
+1. Save the withdrawal and its ID before you call `send()`. An IPN can arrive before `send()` returns, so do not overwrite a later state with `pending`.
+2. When `send()` throws, the result is unknown. Keep the withdrawal open and call `send()` again with the same ID. If a purchase with that ID exists, you get it back and nothing is bought.
+3. After `failed`, use a new ID for the next attempt.
+
+An IPN can repeat, so handle each state once. To check payouts yourself, call `find()` with a list of your IDs. An ID without a purchase is missing from the result.
+
 ## Accept a skin deposit
 
 Create a deposit and redirect the user to `url`. They pick skins from their Steam inventory and accept the trade offer on our page.

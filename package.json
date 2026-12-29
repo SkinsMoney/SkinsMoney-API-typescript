@@ -1,6 +1,6 @@
 {
     "name": "skinsmoney-typescript",
-    "version": "3.0.1",
+    "version": "3.1.0",
     "description": "TypeScript SDK for the SkinsMoney API: accept CS2 skin deposits and buy CS2 skins",
     "keywords": [
         "skinsmoney",
@@ -12,7 +12,10 @@
         "skins",
         "payments",
         "deposit",
-        "trade-url"
+        "trade-url",
+        "skin-withdrawal",
+        "payout",
+        "case-opening"
     ],
     "homepage": "https://skinsmoney.gg/en/integration",
     "bugs": {
